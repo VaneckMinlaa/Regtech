@@ -1,6 +1,10 @@
 # RegTech — Frontend
 
-Application **React 19 + Vite 6 + Tailwind 4** pour le simulateur douanier AfCFTA. L’authentification est gérée par **Clerk** ([ADR-008](../docs/decisions/008-authentification-clerk.md)).
+Assistant douanier pour les exportateurs africains de la ZLECAf (AfCFTA) : simulation des droits et taxes à l'import, classification des marchandises dans le Système harmonisé (code HS) assistée par IA, vérification des règles d'origine ZLECAf, actualités du commerce et exports PDF, graphiques et CSV par lot.
+
+Ce dépôt contient l'application web **React 19 + Vite 6 + Tailwind 4**. Le backend FastAPI qui calcule les simulations est un projet séparé, non publié ici. L'authentification est gérée par **Clerk**.
+
+**Architecture :** couches Clean Architecture (`domain` → `application` → `infrastructure` → `presentation`), injection de dépendances dans `src/infrastructure/di`. Détails : [docs/architecture.md](./docs/architecture.md).
 
 ## Prérequis
 
@@ -17,7 +21,8 @@ Application Clerk du projet : **`app_3EdCISA6pWatOI514YUyYbnogLX`**
 ## 1. Installation et lancement (rapide)
 
 ```powershell
-cd Front-End
+git clone https://github.com/VaneckMinlaa/Regtech.git
+cd Regtech
 npm install
 ```
 
@@ -87,7 +92,7 @@ Deux méthodes : **CLI recommandée** (remplit `.env` automatiquement) ou **manu
 
 ### 3.1 Méthode CLI (recommandée)
 
-Dans un terminal **interactif** (PowerShell ou CMD), depuis `Front-End/` :
+Dans un terminal **interactif** (PowerShell ou CMD), à la racine du dépôt :
 
 ```powershell
 npm install -g clerk
@@ -116,7 +121,7 @@ clerk doctor
 
 1. [dashboard.clerk.com](https://dashboard.clerk.com) → application **RegTech**.
 2. **API Keys** → copier la **Publishable key**.
-3. Coller dans `Front-End/.env` :
+3. Coller dans `.env` :
 
    ```env
    VITE_CLERK_PUBLISHABLE_KEY=pk_test_...
@@ -126,7 +131,7 @@ clerk doctor
 
 | Étape | Où | Action |
 |-------|-----|--------|
-| URLs autorisées | *Domains* / *Paths* | Ajouter `http://localhost:5173` (+ URL Netlify en prod) |
+| URLs autorisées | *Domains* / *Paths* | Ajouter `http://localhost:5173` (+ URL de production) |
 | Connexion sociale | *User & authentication* → *Social connections* | Activer **Google** (recommandé pour la démo) |
 | Email | *User & authentication* → *Email* | Activer, requis pour l’inscription |
 | Téléphone Cameroun | *Configure* → *SMS* → *Settings* | Activer **Cameroon** (+237) dans la **SMS allowlist** |
@@ -147,7 +152,7 @@ Guide détaillé Cameroun : [docs/clerk-activer-cameroun.md](./docs/clerk-active
 3. Les appels API métier envoient `Authorization: Bearer` (jeton Clerk via `getToken()`).
 4. **Déconnexion** : menu profil (`UserButton`) en haut à droite.
 
-Le backend FastAPI valide le JWT Clerk sur les routes protégées — voir [ADR-011](../docs/decisions/011-authentification-clerk-fastapi.md).
+Le backend FastAPI valide le JWT Clerk sur les routes protégées — décision ADR-011 du dépôt backend.
 
 ---
 
@@ -167,7 +172,7 @@ VITE_PROXY_TARGET=http://localhost:8000
 VITE_PROXY_TARGET=http://localhost:3000
 ```
 
-Puis lancer le serveur dans `regtech-–-assistant-douanier-afcfta/` :
+Puis lancer le prototype, qui se trouve dans un dossier voisin, hors de ce dépôt :
 
 ```powershell
 cd ..\regtech-–-assistant-douanier-afcfta
@@ -209,9 +214,12 @@ npm run build
 ## 7. Structure du projet
 
 ```
-Front-End/
+Regtech/
+├── api/trade-news.ts               # Fonction serverless Vercel : actualités commerce (NewsAPI)
 ├── src/
 │   ├── main.tsx                    # ClerkProvider + AuthGate
+│   ├── domain/                     # Règles AfCFTA, entités, valeurs, facturation
+│   ├── application/                # Cas d'usage, ports, DTO
 │   ├── presentation/
 │   │   ├── components/auth/        # SignIn, AuthGate, UserButton
 │   │   ├── layout/RegTechShell.tsx # Shell principal
@@ -239,7 +247,16 @@ Front-End/
 ## 8. Documentation liée
 
 - [Architecture Front-End](./docs/architecture.md)
-- [ADR-008 — Authentification Clerk](../docs/decisions/008-authentification-clerk.md)
-- [ADR-011 — Clerk + FastAPI](../docs/decisions/011-authentification-clerk-fastapi.md)
+- [Guide de présentation](./docs/guide-presentation-regtech.md)
 - [Clerk — React quickstart](https://clerk.com/docs/react/getting-started/quickstart)
 - [Clerk CLI](https://clerk.com/docs/cli)
+
+---
+
+## 9. Déploiement
+
+`vercel.json` construit l'application avec `npm run build`, sert `dist/` et renvoie toutes les routes vers `index.html`, sauf `/api/*`. La fonction `api/trade-news.ts` demande la variable `NEWS_API_KEY` dans le projet Vercel.
+
+## Auteur
+
+Vaneck Minla'a Dongmo Mintidem, étudiant ingénieur à l'Université de Technologie de Troyes, orienté DevOps et Cloud.
